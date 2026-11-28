@@ -1,0 +1,299 @@
+.page{
+  display: flex;
+  flex-direction: row;
+  height: 100vh;
+  width: 100vw;
+  background-color: #EFEDE4;
+  overflow-x: hidden;
+}
+.leftpart{
+  display: flex;
+  width: 80px;
+  height: 100%;
+}
+ .sidebar {
+  background-color: #C3D09A;
+  width: 80px;
+  height: 100%;
+  position: fixed;
+  top: 0px;
+  left: 0px;
+  display: flex;
+  justify-content: center;
+}
+.IMG{
+  width: 100px;
+}
+
+/* .logo {
+  justify-content: center;
+  align-items: center;
+  display: flex;
+} */
+
+.icons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+  color: #4F622E;
+  
+}
+
+.icon-button {
+  padding: 10px;
+  border-radius: 12px;
+  transition: background-color 0.2s ease;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background-color: #2f2f45;
+}
+
+.rightpart{
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  position: relative;
+}
+.toppart{
+  display: flex;
+  height: 60px;
+  width: 100vw;
+  position: fixed;
+  left: 80px;
+  top: 0px;
+}
+
+.navbar {
+  border-bottom: 1px solid #4F622E;
+  background-color: #EFEDE4;
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 100;
+  padding-right: 100px;
+}
+
+.navbar-left{
+  font-size: 30px;
+  width: 400px;
+  font-weight: 700;
+  color: #4F622E;
+  margin-left: 20px;
+  margin-top: 15px;
+}
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 35px;
+  margin-top: 15px;
+}
+
+.nav-icon {
+  cursor: pointer;
+  color: #4F622E;
+} 
+
+.bottompart{
+  display: flex;
+  flex: 1;
+  margin-top: 60px;
+  /* position: absolute;
+  top: 60px;
+  left: 80px; */
+}
+
+
+.part2{
+  display: flex;
+  flex: 1;
+  /* width: 50%; */
+  border-left-color: #000000;
+  border-left: solid;
+  border-left-width: 1px;
+  flex-direction: column;
+}
+
+.part2up{
+  display: flex;
+  padding: 20px; 
+  justify-content: space-around;
+  margin-bottom: 20px;
+}
+
+.box1,.box2,.box3{
+  min-width: 170px;
+  height: 180px;
+  background-color: #C3D09A;
+  border-radius: 20px;
+  margin-top: 30px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 20px;
+}
+.Img1{
+  width: 70px;
+  height: 70px;
+}
+.boximg{
+  background-color: #EFEDE4;
+  width: 90px;
+  height: 90px;
+  margin-bottom: 25px;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.box1, .box2, .box3 p {
+  font-size: 16px; /* Adjust font size */
+  font-weight: bold; /* Make text bold */
+  word-wrap: break-word; /* Ensure text wraps properly */
+  margin: 10; /* Remove unnecessary margins */
+  
+}
+
+.part2down{
+display: flex;
+} 
+
+.menu{
+  margin-left: 50px;
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 18px;
+  width: 630px;
+}
+.menu p{
+  margin-bottom: 10px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.calendar-scroll {
+  width: 100%;
+  overflow-x: scroll;
+  padding: 16px 0 ;
+  scroll-snap-type: x mandatory;
+}
+
+.calendar-row {
+  display: flex;
+  gap: 12px;
+  width: 630px;
+}
+.calendar-month{
+  font-weight: 400;
+  font-size:larger;
+}
+.calendar-day {
+  min-width: 80px;
+  height: 80px;
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  text-align: center;
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.day-name {
+  font-size: 14px;
+  color: #555;
+  font-weight: 600;
+}
+
+.day-number {
+  font-size: 20px;
+  font-weight: bold;
+  color: #222;
+}
+.menulist{
+  background-color: #C3D09A;
+  width: 100%;
+  height: 345px;
+  margin-top: 30px;  
+  display: flex;
+  justify-content: center;
+  padding-top: 20px;
+  border-radius: 20px;
+}
+.part1{
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  /* width: 50%; */
+
+}
+.part1up{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 30px;
+  justify-content: center;
+}
+.breakfast{
+  width: 99%;
+  background-color: #C3D09A;
+  height: 80px;
+  margin-top: 30px;
+  display: flex;
+  align-items: center;
+  padding-left: 50px;
+  border-radius: 10px;
+  font-size: 25px;
+  justify-content: center;
+  padding-right: 50px;
+}
+.buttons{
+display: flex;
+justify-content: right;
+width: 320px;
+}
+.breakfast button{
+  background-color: #4F622E;
+  width: 110px;
+  height: 30px;
+  border-radius: 5px;
+  color: #EFEDE4;
+  cursor: pointer;
+  font-weight: 400;
+  padding-left: 20px;
+
+
+}
+.menu-table {
+  width: 80%; /* Center the table with adequate width */
+  margin: -10px auto; /* Center the table horizontally with spacing above */
+  border-collapse: collapse; /* Ensure the borders don't overlap */
+}
+
+.menu-table th, .menu-table td {
+  text-align: center; /* Center-align the text in cells */
+  padding: 12px; /* Add padding for spacing */
+}
+
+.menu-table th {
+  font-weight: bold; /* Bold header text */
+}
+
+.menu-table ol {
+  margin: 0; /* Remove default margin for ordered lists */
+  padding-left: 20px; /* Indent ordered list inside table cells */
+}
+
+.menu-table td {
+  vertical-align: top; /* Align text to the top of the cells */
+}
+ 
