@@ -13,5 +13,6 @@
             "username": "root",
             "database": "mydatabase"
         }
-    ]
+    ],
+    "python.terminal.useEnvFile": true
 }

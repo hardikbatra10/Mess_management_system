@@ -3,7 +3,7 @@ import mysql.connector
 from flask_cors import CORS
 import os
 from backend.db_config import get_db_connection
-from datetime import datetime
+from datetime import datetime, timedelta
 
 # --------- App Setup ---------
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -13,6 +13,7 @@ app = Flask(__name__, static_folder=FRONTEND_DIST_DIR, static_url_path='/')
 CORS(app, origins="http://localhost:5173", supports_credentials=True)
 
 def auto_mark_present():
+    conn = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
@@ -84,6 +85,7 @@ def get_meals_by_day():
 
 @app.route('/api/cancel_meal', methods=['POST'])
 def cancel_meal():
+    conn = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
@@ -124,6 +126,7 @@ def cancel_meal():
 
 @app.route('/api/meal_timings', methods=['GET'])
 def get_meal_timings():
+    conn = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
@@ -147,6 +150,35 @@ def get_meal_timings():
 
 
 
+@app.route('/api/current_meal', methods=['GET'])
+def get_current_meal():
+    """Meal being served right now (today's day of week + current time), or null."""
+    conn = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT M.meal_id, M.meal_type, M.day_of_week, M.menu,
+                   T.start_time, T.end_time
+            FROM Meals M
+            JOIN Meal_Timings T ON M.meal_type = T.meal_type
+            WHERE M.day_of_week = DAYNAME(CURDATE())
+              AND CURTIME() BETWEEN T.start_time AND T.end_time
+            LIMIT 1
+        """)
+        meal = cursor.fetchone()
+        if meal:
+            meal["start_time"] = str(meal["start_time"])
+            meal["end_time"] = str(meal["end_time"])
+        return jsonify(meal)
+    except Exception as e:
+        print("Error fetching current meal:", e)
+        return jsonify({"error": str(e)}), 500
+    finally:
+        if conn:
+            conn.close()
+
+
 @app.route('/api/mark_attendance', methods=['POST'])
 def mark_attendance():
     data = request.get_json()
@@ -167,6 +199,22 @@ def mark_attendance():
             penalty_points = 20
             penalty_type = 'Missed'
 
+        if status == 'attended':
+            # Don't charge twice for the same meal on the same day.
+            cursor.execute("""
+                SELECT 1 FROM Attendance
+                WHERE user_id = %s AND meal_id = %s AND status = 'present'
+                  AND DATE(scan_time) = CURDATE()
+                LIMIT 1
+            """, (user_id, meal_id))
+            if cursor.fetchone():
+                return jsonify({'error': 'Attendance already marked for this meal today.'}), 409
+
+            cursor.execute("""
+                INSERT INTO Attendance (user_id, meal_id, scan_time, status)
+                VALUES (%s, %s, NOW(), 'present')
+            """, (user_id, meal_id))
+
         cursor.execute("""
             INSERT INTO Penalties (user_id, meal_id, penalty_type, points)
             VALUES (%s, %s, %s, %s)
@@ -177,8 +225,6 @@ def mark_attendance():
             SET penalty_points = %s
             WHERE user_id = %s AND meal_id = %s
         """, (penalty_points, user_id, meal_id))
-
-        cursor.execute("CALL UpdatePointsForMealAttendance(%s, %s)", (user_id, meal_id))
 
         conn.commit()
     except mysql.connector.Error as err:

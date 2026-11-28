@@ -297,3 +297,83 @@ width: 320px;
   vertical-align: top; /* Align text to the top of the cells */
 }
  
+
+/* ---- Shared nav (components/NavBars.jsx) ---- */
+button.icon-button {
+  background: none;
+  border: none;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon-button.active {
+  background-color: #EFEDE4;
+}
+.icon-button:focus-visible,
+.nav-icon:focus-visible {
+  outline: 2px solid #4F622E;
+  outline-offset: 2px;
+}
+.box2 {
+  cursor: pointer;
+}
+
+/* ---- Simple pages: Profile / Notifications / Settings ---- */
+.simple-page {
+  padding: 24px;
+  width: 100%;
+  max-width: 720px;
+  color: #4F622E;
+}
+.simple-page .card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+}
+.simple-page h2 {
+  margin-top: 0;
+}
+.simple-page .menu-table th {
+  text-align: left;
+  width: 160px;
+}
+.notification-list {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.notification-list li {
+  margin-bottom: 10px;
+}
+.primary-button {
+  background-color: #C3D09A;
+  color: #4F622E;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 20px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.primary-button:hover {
+  background-color: #a6c079;
+}
+
+/* ---- Clickable day strip ---- */
+button.calendar-day {
+  font: inherit;
+  cursor: pointer;
+}
+.calendar-day:hover {
+  border-color: #4F622E;
+}
+.calendar-day.today .day-number {
+  color: #4F622E;
+}
+.calendar-day.selected {
+  background-color: #C3D09A;
+  border-color: #4F622E;
+}
+.calendar-day:focus-visible {
+  outline: 2px solid #4F622E;
+  outline-offset: 2px;
+}

@@ -2,8 +2,7 @@ import React from "react";
 import { useEffect,useState, useRef } from "react";
 import dayjs from 'dayjs';
 import "./landingpage.css";
-import { Home, User, Bell, Settings } from "lucide-react";
-import Logo from "./assets/Logo.png";
+import { Sidebar, TopNav } from "./components/NavBars";
 import Wallet from "./assets/Wallet.png"
 import Meals from "./assets/Meals.svg"
 import Ticket from "./assets/Ticket.png"
@@ -12,26 +11,29 @@ import Calendar from "./Calendar";
 
 
 const LandingPage = () => {
-  const SidebarIcon = ({ icon }) => <div className="icon-button">{icon}</div>;
-  
   const [menuData, setMenuData] = useState([]);
+  const menuRef = useRef(null);
   const today = dayjs();
   const daysInMonth = today.daysInMonth();
   const scrollRef = useRef(null);
   const todayRef = useRef(null);
 
   const dates = Array.from({ length: daysInMonth }, (_, i) => today.date(i + 1));
+  const [selectedDate, setSelectedDate] = useState(today);
+  const selectedDay = selectedDate.format("dddd"); // e.g. "Monday"
 
   useEffect(() => {
-    if (todayRef.current) {
-      todayRef.current.scrollIntoView({ behavior: 'smooth', inline: 'start' });
+    // Scroll only the date strip (not the whole page) so today is visible.
+    const strip = scrollRef.current;
+    const day = todayRef.current;
+    if (strip && day) {
+      strip.scrollTo({ left: day.offsetLeft - strip.offsetLeft, behavior: "smooth" });
     }
   }, []);
   useEffect(() => {
     const fetchMenuData = async () => {
       try {
-        const day = new Date().toLocaleString("en-US", { weekday: "long" });
-        const response = await fetch(`http://localhost:5001/api/meals?day=${day}`);
+        const response = await fetch(`http://localhost:5001/api/meals?day=${selectedDay}`);
         const data = await response.json();
         const formattedData = [
           { meal_type: "Breakfast", menu: data.Breakfast || "Not available" },
@@ -46,7 +48,7 @@ const LandingPage = () => {
     };
   
     fetchMenuData();
-  }, []);
+  }, [selectedDay]);
    
   const [walletData, setWalletData] = useState(null);
   const [walletError, setWalletError] = useState("");
@@ -79,32 +81,27 @@ const handleWalletClick = async () => {
   const [currentMeal, setCurrentMeal] = useState(null);
 
 
+  // Ask the backend which meal (with its meal_id) is being served right now.
   const fetchCurrentMeal = async () => {
     try {
-      const response = await fetch("http://localhost:5001/api/meal_timings");
-      const mealTimings = await response.json();
-  
-      if (!Array.isArray(mealTimings)) {
-        throw new Error("Invalid response: mealTimings is not an array");
-      }
-  
-      // Get current time
-      const now = new Date();
-      const currentTime = now.toTimeString().split(" ")[0]; // Format: HH:MM:SS
-  
-      // Find the active meal based on current time
-      const meal = mealTimings.find(meal => {
-        return currentTime >= meal.start_time && currentTime <= meal.end_time;
-      });
-  
-      return meal; // Return the current meal object or null if none found
+      const response = await fetch("http://localhost:5001/api/current_meal");
+      const meal = await response.json();
+      if (!response.ok) throw new Error(meal?.error || "Request failed");
+      return meal; // null when no meal is being served
     } catch (error) {
       console.error("Failed to fetch current meal:", error);
       return null;
     }
   };
-   // Runs once on component mount
-  
+
+  // Show the current meal on load and refresh it every minute.
+  useEffect(() => {
+    const refresh = async () => setCurrentMeal(await fetchCurrentMeal());
+    refresh();
+    const id = setInterval(refresh, 60000);
+    return () => clearInterval(id);
+  }, []);
+
 
   const markAttendance = async () => {
     try {
@@ -117,16 +114,16 @@ const handleWalletClick = async () => {
         return;
       }
   
-      // Fetch the current meal based on time
-      const currentMeal = await fetchCurrentMeal();
-      if (!currentMeal) {
-        alert("No active meal found at this time.");
+      // Fetch the meal being served right now (re-checked at click time)
+      const meal = await fetchCurrentMeal();
+      setCurrentMeal(meal);
+      if (!meal) {
+        alert("No meal is being served right now.");
         return;
       }
-  
-      // Map the current meal to its meal_id (you might need another API to fetch meal_id if not part of meal timings)
-      const mealId = currentMeal.meal_id || 1; // Replace `1` with actual logic to fetch meal_id dynamically
-      const status = "attended"; // You can also make this dynamic
+
+      const mealId = meal.meal_id;
+      const status = "attended";
   
       // Send API request to mark attendance
       const response = await fetch("http://localhost:5001/api/mark_attendance", {
@@ -190,28 +187,9 @@ const handleWalletClick = async () => {
   
   return (
     <div className="page">
-      <div className="leftpart">
-        <div className="sidebar">
-          <div className="logo"></div>
-          <div className="icons">
-            <img className="IMG" alt="Img" src={Logo} />
-            <SidebarIcon icon={<Home />} />
-            <SidebarIcon icon={<User />} />
-            <SidebarIcon icon={<Bell />} />
-            <SidebarIcon icon={<Settings />} />
-          </div>
-        </div>
-      </div>
+      <Sidebar />
       <div className="rightpart">
-        <div className="toppart">
-          <div className="navbar">
-            <div className="navbar-left">Welcome to MEXX student</div>
-            <div className="navbar-right">
-              <Bell className="nav-icon" />
-              <User className="nav-icon" />
-            </div>
-          </div>
-        </div>
+        <TopNav title="Welcome to MEXX student" />
         <div className="bottompart">
           <div className="part1">
             <div className="part1up">
@@ -261,7 +239,10 @@ const handleWalletClick = async () => {
                 {walletError && <p className="error-message">{walletError}</p>}
 
               </div>
-              <div className="box2">
+              <div
+                className="box2"
+                onClick={() => menuRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              >
                 <div className="boximg">
                   <img className="Img1" alt="Img" src={Meals} />
                 </div>
@@ -275,7 +256,12 @@ const handleWalletClick = async () => {
               <p>Mark attendance</p>
               <div className="current-meal">
                  
-                <p>Current Meal: {currentMeal ? currentMeal.meal_type : "None"}</p>
+                <p>
+                  Current Meal:{" "}
+                  {currentMeal
+                    ? `${currentMeal.meal_type} (until ${currentMeal.end_time.slice(0, 5)})`
+                    : "None"}
+                </p>
               </div>
               
               </div>
@@ -283,22 +269,28 @@ const handleWalletClick = async () => {
 
 
             <div className="part2down">
-              <div className="menu">
-                <p>Menu for the week</p>
+              <div className="menu" ref={menuRef}>
+                <p>
+                  Menu for {selectedDate.isSame(today, "date") ? "today" : selectedDate.format("dddd, D MMM")}
+                </p>
                 <h2 className="calendar-month">{today.format("MMMM YYYY")}</h2>
                 <div className="calendar-scroll" ref={scrollRef}>
                   <div className="calendar-row">
                     {dates.map((date) => {
                       const isToday = date.isSame(today, "date");
+                      const isSelected = date.isSame(selectedDate, "date");
                       return (
-                        <div
-                          className={`calendar-day ${isToday ? "today" : ""}`}
+                        <button
+                          type="button"
+                          className={`calendar-day ${isToday ? "today" : ""} ${isSelected ? "selected" : ""}`}
                           key={date.format("YYYY-MM-DD")}
                           ref={isToday ? todayRef : null}
+                          onClick={() => setSelectedDate(date)}
+                          aria-pressed={isSelected}
                         >
                           <div className="day-name">{date.format("ddd")}</div>
                           <div className="day-number">{date.format("D")}</div>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -324,7 +316,7 @@ const handleWalletClick = async () => {
       </tbody>
     </table>
   ) : (
-    <p>No menu available for today.</p>
+    <p>No menu available for {selectedDay}.</p>
   )}
 </div>
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Home, User, Bell, Settings, Search } from "lucide-react";
-import "./adminpage.css";
-import Logo from "./assets/Logo.png";
+import { Search } from "lucide-react";
+import "./AdminPage.css";
+import { Sidebar, TopNav } from "./components/NavBars";
 import {
   fetchAdminData,
   fetchTodayAttendance,
@@ -9,10 +9,6 @@ import {
 } from "./api/api";
 
 const AdminPage = () => {
-  const SidebarIcon = ({ icon }) => (
-    <div className="icon-button">{icon}</div>
-  );
-
   const [dashboardData, setDashboardData] = useState({});
   const [todayAttendance, setTodayAttendance] = useState([]);
   const [searchRollNo, setSearchRollNo] = useState("");
@@ -59,29 +55,10 @@ const AdminPage = () => {
 
   return (
     <div className="admin-page">
-      <div className="leftpart">
-        <div className="sidebar">
-          <div className="logo"></div>
-          <div className="icons">
-            <img className="IMG" alt="Logo" src={Logo} />
-            <SidebarIcon icon={<Home />} />
-            <SidebarIcon icon={<User />} />
-            <SidebarIcon icon={<Bell />} />
-            <SidebarIcon icon={<Settings />} />
-          </div>
-        </div>
-      </div>
+      <Sidebar />
 
       <div className="rightpart">
-        <div className="toppart">
-          <div className="navbar">
-            <div className="navbar-left">Admin Dashboard</div>
-            <div className="navbar-right">
-              <Bell className="nav-icon" />
-              <User className="nav-icon" />
-            </div>
-          </div>
-        </div>
+        <TopNav title="Admin Dashboard" />
 
         <div className="bottompart">
         <div className="dashboard">

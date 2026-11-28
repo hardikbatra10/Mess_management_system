@@ -1,3 +1,5 @@
+USE mess_management_system;
+
 -- Insert 20 more Users
 INSERT INTO Users (full_name, roll_no, email, phone_number, password_hash, role, hostel) VALUES
 ('Aarav Sharma', 221009, 'aarav@thapar.edu', '9000000001', 'pass123', 'Student', 'A'),

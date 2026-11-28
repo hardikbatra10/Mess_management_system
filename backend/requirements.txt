@@ -1,4 +1,4 @@
 Flask
-Flask-MySQLdb
 Flask-Cors
+mysql-connector-python
 bcrypt
