@@ -189,7 +189,7 @@ const handleWalletClick = async () => {
     <div className="page">
       <Sidebar />
       <div className="rightpart">
-        <TopNav title="Welcome to MEXX student" />
+        <TopNav title="Welcome to MessMate" />
         <div className="bottompart">
           <div className="part1">
             <div className="part1up">

@@ -10,7 +10,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIST_DIR = os.path.join(os.path.dirname(BASE_DIR), 'frontend', 'dist')
 
 app = Flask(__name__, static_folder=FRONTEND_DIST_DIR, static_url_path='/')
-CORS(app, origins="http://localhost:5173", supports_credentials=True)
+# Allow the Vite dev server on any local port (it moves to 5174, 5175... if 5173 is busy).
+CORS(app, origins=[r"http://localhost:\d+", r"http://127\.0\.0\.1:\d+"], supports_credentials=True)
 
 def auto_mark_present():
     conn = None
@@ -53,7 +54,7 @@ def auto_mark_present():
 # --------- Frontend Serving ---------
 @app.route('/')
 def index():
-    return "Mess Management System API is running."
+    return "MessMate API is running."
 @app.route('/<path:path>')
 def serve(path):
     if path != "" and os.path.exists(os.path.join(FRONTEND_DIST_DIR, path)):
@@ -333,16 +334,39 @@ def login():
         conn.close()
 
 
-# … your existing imports …
+# Must match the hostel ENUM in database/schema.sql (Users.hostel).
+HOSTELS = ['A', 'B', 'C', 'D', 'E', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O',
+           'PG', 'Q', 'FRF', 'FRG']
+
+
 @app.route('/api/auth/SignupStudent', methods=['POST'])
 def signup():
     data = request.get_json()
     print("Received Data:", data)  
 
-    required = ['full_name', 'roll_no', 'email', 'phone_number', 'password', 'role', 'hostel']
-    if not all(field in data for field in required):
-        print("Missing Fields:", [field for field in required if field not in data])  
-        return jsonify({'success': False, 'message': 'Missing fields'}), 400
+    required = ['full_name', 'email', 'phone_number', 'password', 'role', 'hostel']
+    missing = [field for field in required if not str(data.get(field) or '').strip()]
+    if missing:
+        print("Missing Fields:", missing)
+        return jsonify({'success': False, 'message': 'Please fill in: ' + ', '.join(missing)}), 400
+
+    if data['role'] not in ('Student', 'Staff'):
+        return jsonify({'success': False, 'message': 'Role must be Student or Staff.'}), 400
+
+    hostel = str(data['hostel']).strip().upper()
+    if hostel not in HOSTELS:
+        return jsonify({'success': False, 'message': 'Please choose a valid hostel.'}), 400
+    data['hostel'] = hostel
+
+    roll_no = data.get('roll_no')
+    if data['role'] == 'Student':
+        try:
+            roll_no = int(roll_no)
+        except (TypeError, ValueError):
+            return jsonify({'success': False, 'message': 'Roll number must be a number.'}), 400
+    else:
+        roll_no = None
+    data['roll_no'] = roll_no
 
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -363,10 +387,24 @@ def signup():
         conn.commit()
         return jsonify({'success': True, 'message': 'User registered'}), 201
 
+    except mysql.connector.IntegrityError as e:
+        conn.rollback()
+        print("Error during registration:", e)
+        msg = str(e)
+        if "email" in msg:
+            friendly = "An account with this email already exists."
+        elif "phone_number" in msg:
+            friendly = "This contact number is already registered."
+        elif "roll_no" in msg:
+            friendly = "This roll number is already registered."
+        else:
+            friendly = "This account already exists."
+        return jsonify({'success': False, 'message': friendly}), 409
+
     except Exception as e:
         conn.rollback()
-        print("Error during registration:", e)  
-        return jsonify({'success': False, 'message': str(e)}), 400
+        print("Error during registration:", e)
+        return jsonify({'success': False, 'message': 'Could not create account. Please check your details.'}), 400
 
     finally:
         cursor.close()

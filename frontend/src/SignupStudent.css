@@ -248,3 +248,15 @@ input {
   background-color: white;
 }
 
+
+/* Hostel dropdown: match the text inputs */
+select.name {
+  font-family: inherit;
+  cursor: pointer;
+}
+select.name:invalid {
+  color: rgba(79, 98, 46, 0.7); /* placeholder colour while "Hostel" is shown */
+}
+select.name option {
+  color: #4F622E;
+}

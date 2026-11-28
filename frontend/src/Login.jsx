@@ -46,7 +46,7 @@ const Login = () => {
             <div className="overlap-group">
               <img className="IMG" alt="Food" src={Food} />
               <div className="rectangle">
-                <div className="text-wrapper">WELCOME TO MEXX</div>
+                <div className="text-wrapper">WELCOME TO MESSMATE</div>
                 <form className="loginform" onSubmit={handleSubmit}>
                   <p className="don-t-have-an">
                     Don’t have an Account?

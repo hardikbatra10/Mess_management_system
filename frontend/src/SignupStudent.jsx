@@ -4,6 +4,9 @@ import "./SignupStudent.css";
 import { Link, useNavigate } from "react-router-dom";
 import { SignupUser } from "./api/api.js"; // Ensure this API call works correctly with your backend
 
+// Must match the hostel ENUM in database/schema.sql (Users.hostel).
+const HOSTELS = ["A", "B", "C", "D", "E", "G", "H", "I", "J", "K", "L", "M", "N", "O", "PG", "Q", "FRF", "FRG"];
+
 const SignupStudent = () => {
   const navigate = useNavigate();
   const [role, setRole] = useState("Student");
@@ -27,8 +30,8 @@ const SignupStudent = () => {
     e.preventDefault();
     try {
       // Validate Roll No for Students
-      if (role === "Student" && !form.roll_no) {
-        setError("Roll number is required for students");
+      if (role === "Student" && !/^\d+$/.test(form.roll_no.trim())) {
+        setError("Roll number must contain digits only.");
         return;
       }
 
@@ -50,7 +53,10 @@ const SignupStudent = () => {
       }
     } catch (err) {
       console.error("Signup error:", err);
-      setError(err.response?.data?.message || "An error occurred during signup.");
+      setError(
+        err.response?.data?.message ||
+          "Could not reach the server. Make sure the backend is running (python run.py)."
+      );
     }
   };
 
@@ -81,7 +87,7 @@ const SignupStudent = () => {
         <img className="IMG" alt="Img" src={Food} />
       </div>
       <div className="form-section">
-        <h1>WELCOME TO MEXX</h1>
+        <h1>WELCOME TO MESSMATE</h1>
         <p className="subtitle">Create Your Account</p>
 
         <div className="toggle-buttons">
@@ -118,6 +124,9 @@ const SignupStudent = () => {
                 className="name"
                 id="rollno"
                 type="text"
+                inputMode="numeric"
+                pattern="[0-9]+"
+                title="Roll number must contain digits only"
                 name="roll_no"
                 placeholder="Roll No."
                 value={form.roll_no}
@@ -136,15 +145,22 @@ const SignupStudent = () => {
               onChange={handleChange}
               required
             />
-            <input
+            <select
               className="name"
-              type="text"
               name="hostel"
-              placeholder="Hostel"
               value={form.hostel}
               onChange={handleChange}
               required
-            />
+            >
+              <option value="" disabled>
+                Hostel
+              </option>
+              {HOSTELS.map((h) => (
+                <option key={h} value={h}>
+                  Hostel {h}
+                </option>
+              ))}
+            </select>
           </div>
           <input
             className="email"
