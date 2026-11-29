@@ -377,3 +377,31 @@ button.calendar-day {
   outline: 2px solid #4F622E;
   outline-offset: 2px;
 }
+
+/* ---- Today's meal cards ---- */
+.today-label {
+  margin-top: 20px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #4F622E;
+}
+.meal-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.meal-status {
+  font-size: 13px;
+  font-weight: 600;
+  background: #c0392b;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.breakfast.is-cancelled {
+  background-color: #dfe4cd;
+  color: #7a8466;
+}
+.breakfast .meal-name {
+  min-width: 190px;
+}

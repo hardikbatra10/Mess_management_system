@@ -51,9 +51,11 @@ CREATE TABLE Tickets (
     ticket_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT,
     meal_id INT,
+    meal_date DATE NOT NULL,
     status ENUM('Cancelled', 'Reserved', 'Pending') DEFAULT 'Pending',
     purchase_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     penalty_points INT DEFAULT 0,
+    UNIQUE KEY uniq_ticket (user_id, meal_id, meal_date),
     FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (meal_id) REFERENCES Meals(meal_id) ON DELETE CASCADE ON UPDATE CASCADE
 );
@@ -110,15 +112,15 @@ INSERT INTO Meals (meal_type, day_of_week, menu) VALUES
 ('Dinner', 'Sunday', 'Mix Veg Mashroom, Dal Bukhara, Jeera Rice, Chapati, Green Salad, Curd, Gulab Jamun');
 
 -- Insert Data into Tickets Table
-INSERT INTO Tickets (user_id, meal_id, status, purchase_date) VALUES
-(1, 1, 'Reserved', '2025-03-27 07:50:00'),
-(2, 1, 'Cancelled', '2025-03-27 08:10:00'),
-(3, 2, 'Reserved', '2025-03-27 12:30:00'),
-(4, 2, 'Pending', '2025-03-27 12:45:00'),
-(5, 3, 'Reserved', '2025-03-27 19:00:00'),
-(6, 4, 'Cancelled', '2025-03-28 07:55:00'),
-(7, 5, 'Reserved', '2025-03-28 12:15:00'),
-(8, 6, 'Pending', '2025-03-28 12:40:00');
+INSERT INTO Tickets (user_id, meal_id, meal_date, status, purchase_date) VALUES
+(1, 1, '2025-03-27', 'Reserved', '2025-03-27 07:50:00'),
+(2, 1, '2025-03-27', 'Cancelled', '2025-03-27 08:10:00'),
+(3, 2, '2025-03-27', 'Reserved', '2025-03-27 12:30:00'),
+(4, 2, '2025-03-27', 'Pending', '2025-03-27 12:45:00'),
+(5, 3, '2025-03-27', 'Reserved', '2025-03-27 19:00:00'),
+(6, 4, '2025-03-28', 'Cancelled', '2025-03-28 07:55:00'),
+(7, 5, '2025-03-28', 'Reserved', '2025-03-28 12:15:00'),
+(8, 6, '2025-03-28', 'Pending', '2025-03-28 12:40:00');
 
 -- Insert Data into Attendance Table
 INSERT INTO Attendance (user_id, meal_id, scan_time) VALUES

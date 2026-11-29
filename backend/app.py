@@ -3,7 +3,8 @@ import mysql.connector
 from flask_cors import CORS
 import os
 from backend.db_config import get_db_connection
-from datetime import datetime, timedelta
+from backend.config import Config
+from datetime import date, datetime, timedelta
 
 # --------- App Setup ---------
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -84,42 +85,192 @@ def get_meals_by_day():
     response = {meal_type: menu for meal_type, menu in meals}
     return jsonify(response)
 
+# ---------- Meal cancellation ----------
+MEAL_TYPES = ('Breakfast', 'Lunch', 'Dinner')
+MAX_RANGE_DAYS = 62
+
+
+def _parse_date(value, default=None):
+    """'YYYY-MM-DD' -> date. Empty -> default. Raises ValueError if malformed."""
+    if not value:
+        return default
+    return datetime.strptime(str(value), '%Y-%m-%d').date()
+
+
+def _cutoff_minutes():
+    return int(Config.CANCEL_CUTOFF_HOURS * 60)
+
+
+def _call_cancel(cursor, user_id, meal_type, meal_date):
+    """Run CancelMealProcedure; returns {'result': ..., 'message': ...}."""
+    cursor.callproc('CancelMealProcedure',
+                    [user_id, meal_type, meal_date.isoformat(), _cutoff_minutes()])
+    row = None
+    for result in cursor.stored_results():
+        fetched = result.fetchone()
+        if fetched is not None:
+            row = fetched if isinstance(fetched, dict) else dict(zip(result.column_names, fetched))
+    return row or {'result': 'error', 'message': 'Unexpected response from database.'}
+
+
 @app.route('/api/cancel_meal', methods=['POST'])
 def cancel_meal():
+    """Cancel one meal. Body: {user_id, meal_type, meal_date?: 'YYYY-MM-DD' (default today)}."""
+    data = request.get_json() or {}
+    user_id = data.get('user_id')
+    meal_type = data.get('meal_type')
+    if not user_id or meal_type not in MEAL_TYPES:
+        return jsonify({'error': 'user_id and a valid meal_type are required.'}), 400
+    try:
+        meal_date = _parse_date(data.get('meal_date'), default=date.today())
+    except ValueError:
+        return jsonify({'error': 'meal_date must be YYYY-MM-DD.'}), 400
+
     conn = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
-
-        # Extract data from the POST request
-        data = request.get_json()
-        user_id = data['user_id']
-        meal_type = data['meal_type']
-
-        # Call the stored procedure
-        cursor.callproc('CancelMealProcedure', [user_id, meal_type])
-
-        # Initialize response to avoid scope issues
-        response = None
-
-        # Fetch results from the procedure
-        for result in cursor.stored_results():
-            response = result.fetchone()
-
-        # Ensure the response data is correctly formatted
-        if response:
-            if 'message' in response:
-                return jsonify({'message': response['message']}), 200
-            elif 'error_message' in response:
-                return jsonify({'error': response['error_message']}), 400
-
-        # Generic fallback in case of unexpected result
-        return jsonify({'error': 'Unexpected response from procedure.'}), 500
-
+        row = _call_cancel(cursor, user_id, meal_type, meal_date)
+        conn.commit()
+        if row['result'] == 'error':
+            return jsonify({'error': row['message']}), 400
+        return jsonify({'message': row['message'], 'result': row['result']}), 200
     except Exception as e:
-        print("Error cancelling meal:", e)  # Log the error
+        if conn:
+            conn.rollback()
+        print("Error cancelling meal:", e)
         return jsonify({'error': str(e)}), 500
+    finally:
+        if conn:
+            conn.close()
 
+
+@app.route('/api/cancel_meals', methods=['POST'])
+def cancel_meals_range():
+    """Cancel several meals over a date range.
+    Body: {user_id, from_date, to_date?, meal_types: ['Breakfast', ...]}"""
+    data = request.get_json() or {}
+    user_id = data.get('user_id')
+    meal_types = [m for m in (data.get('meal_types') or []) if m in MEAL_TYPES]
+    if not user_id or not meal_types:
+        return jsonify({'error': 'user_id and at least one meal type are required.'}), 400
+    try:
+        from_date = _parse_date(data.get('from_date'))
+        to_date = _parse_date(data.get('to_date'), default=from_date)
+    except ValueError:
+        return jsonify({'error': 'Dates must be YYYY-MM-DD.'}), 400
+    if not from_date:
+        return jsonify({'error': 'from_date is required.'}), 400
+    if to_date < from_date:
+        from_date, to_date = to_date, from_date
+    if (to_date - from_date).days + 1 > MAX_RANGE_DAYS:
+        return jsonify({'error': f'Please choose at most {MAX_RANGE_DAYS} days.'}), 400
+
+    conn = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        results = []
+        day = from_date
+        while day <= to_date:
+            for meal_type in sorted(meal_types, key=MEAL_TYPES.index):
+                row = _call_cancel(cursor, user_id, meal_type, day)
+                results.append({'meal_date': day.isoformat(), 'meal_type': meal_type, **row})
+            day += timedelta(days=1)
+        conn.commit()
+
+        counts = {k: sum(r['result'] == k for r in results) for k in ('cancelled', 'already', 'error')}
+        parts = [f"{counts['cancelled']} meal(s) cancelled"]
+        if counts['already']:
+            parts.append(f"{counts['already']} already cancelled")
+        if counts['error']:
+            parts.append(f"{counts['error']} could not be cancelled")
+        return jsonify({'message': ', '.join(parts) + '.', 'counts': counts, 'results': results}), 200
+    except Exception as e:
+        if conn:
+            conn.rollback()
+        print("Error cancelling meals:", e)
+        return jsonify({'error': str(e)}), 500
+    finally:
+        if conn:
+            conn.close()
+
+
+@app.route('/api/restore_meal', methods=['POST'])
+def restore_meal():
+    """Undo a cancellation. Body: {user_id, meal_type, meal_date?}."""
+    data = request.get_json() or {}
+    user_id = data.get('user_id')
+    meal_type = data.get('meal_type')
+    if not user_id or meal_type not in MEAL_TYPES:
+        return jsonify({'error': 'user_id and a valid meal_type are required.'}), 400
+    try:
+        meal_date = _parse_date(data.get('meal_date'), default=date.today())
+    except ValueError:
+        return jsonify({'error': 'meal_date must be YYYY-MM-DD.'}), 400
+    if meal_date < date.today():
+        return jsonify({'error': 'That date has passed.'}), 400
+
+    conn = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cutoff = _cutoff_minutes()
+        if cutoff > 0:
+            cursor.execute("SELECT start_time FROM Meal_Timings WHERE meal_type = %s", (meal_type,))
+            timing = cursor.fetchone()
+            if timing:
+                start = datetime.combine(meal_date, datetime.min.time()) + timing['start_time']
+                if start - datetime.now() < timedelta(minutes=cutoff):
+                    return jsonify({'error': 'Too close to the meal time to change it now.'}), 400
+
+        cursor.execute("""
+            UPDATE Tickets T
+            JOIN Meals M ON M.meal_id = T.meal_id
+            SET T.status = 'Reserved', T.purchase_date = CURRENT_TIMESTAMP
+            WHERE T.user_id = %s AND M.meal_type = %s AND T.meal_date = %s
+              AND T.status = 'Cancelled'
+        """, (user_id, meal_type, meal_date))
+        updated = cursor.rowcount
+        conn.commit()
+        label = f"{meal_type} on {meal_date:%a} {meal_date.day} {meal_date:%b}"
+        if updated == 0:
+            return jsonify({'error': f'{label} was not cancelled.'}), 404
+        return jsonify({'message': f'{label} restored.'}), 200
+    except Exception as e:
+        if conn:
+            conn.rollback()
+        print("Error restoring meal:", e)
+        return jsonify({'error': str(e)}), 500
+    finally:
+        if conn:
+            conn.close()
+
+
+@app.route('/api/my_cancellations', methods=['GET'])
+def my_cancellations():
+    """Upcoming cancelled meals for a user (today onwards)."""
+    user_id = request.args.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'user_id is required.'}), 400
+    conn = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT T.meal_date, M.meal_type
+            FROM Tickets T
+            JOIN Meals M ON M.meal_id = T.meal_id
+            WHERE T.user_id = %s AND T.status = 'Cancelled' AND T.meal_date >= CURDATE()
+            ORDER BY T.meal_date, FIELD(M.meal_type, 'Breakfast', 'Lunch', 'Dinner')
+        """, (user_id,))
+        rows = [{'meal_date': r['meal_date'].isoformat(), 'meal_type': r['meal_type']}
+                for r in cursor.fetchall()]
+        return jsonify({'cancellations': rows,
+                        'cutoff_hours': Config.CANCEL_CUTOFF_HOURS}), 200
+    except Exception as e:
+        print("Error fetching cancellations:", e)
+        return jsonify({'error': str(e)}), 500
     finally:
         if conn:
             conn.close()
@@ -201,6 +352,16 @@ def mark_attendance():
             penalty_type = 'Missed'
 
         if status == 'attended':
+            # A meal the student cancelled for today can't be attended.
+            cursor.execute("""
+                SELECT 1 FROM Tickets
+                WHERE user_id = %s AND meal_id = %s AND meal_date = CURDATE()
+                  AND status = 'Cancelled'
+                LIMIT 1
+            """, (user_id, meal_id))
+            if cursor.fetchone():
+                return jsonify({'error': 'You cancelled this meal. Undo the cancellation first.'}), 409
+
             # Don't charge twice for the same meal on the same day.
             cursor.execute("""
                 SELECT 1 FROM Attendance
